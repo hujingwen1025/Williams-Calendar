@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import {
   CalendarDays,
   Clock3,
@@ -16,17 +17,22 @@ import { Dialog } from "./Dialog";
 import { useState } from "react";
 import { Temporal } from "temporal-polyfill";
 import type { CalendarEvent } from "../../shared/types";
-function formatWhen(event: CalendarEvent, timeZone: string, hour12: boolean) {
+function formatWhen(
+  event: CalendarEvent,
+  timeZone: string,
+  hour12: boolean,
+  locale: string,
+) {
   if (event.allDay) {
-    const start = Temporal.PlainDate.from(event.start).toLocaleString("en", {
+    const start = Temporal.PlainDate.from(event.start).toLocaleString(locale, {
       dateStyle: "full",
     });
     const last = Temporal.PlainDate.from(event.end).subtract({ days: 1 });
     return last.toString() === event.start
       ? start
-      : `${start} – ${last.toLocaleString("en", { dateStyle: "long" })}`;
+      : `${start} – ${last.toLocaleString(locale, { dateStyle: "long" })}`;
   }
-  const format = new Intl.DateTimeFormat("en", {
+  const format = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,
@@ -51,13 +57,15 @@ export function EventDetails({
   canUnlock: boolean;
   compact?: boolean;
 }) {
+  const { t, locale } = useI18n();
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
-  const when = formatWhen(event, timeZone, hour12);
+  const when = formatWhen(event, timeZone, hour12, locale);
+  const title = event.redacted ? t("Busy") : event.title;
   async function copy() {
     try {
       await navigator.clipboard.writeText(
-        `${event.title}\n${when}${!event.redacted && event.location ? `\n${event.location}` : ""}`,
+        `${title}\n${when}${!event.redacted && event.location ? `\n${event.location}` : ""}`,
       );
       setCopied(true);
       setCopyError("");
@@ -68,13 +76,13 @@ export function EventDetails({
     }
   }
   const content = (
-    <aside className="event-panel" aria-label="Event details">
+    <aside className="event-panel" aria-label={t("Event details")}>
       {!compact && (
         <div className="panel-top">
-          <span className="text-label">Event details</span>
+          <span className="text-label">{t("Event details")}</span>
           <button
             className="icon-button"
-            aria-label="Close event details"
+            aria-label={t("Close event details")}
             onClick={onClose}
           >
             <X size={19} />
@@ -83,24 +91,24 @@ export function EventDetails({
       )}
       <div className="panel-title">
         <span className="event-rule" />
-        <h2>{event.title}</h2>
+        <h2>{title}</h2>
       </div>
       <div className="detail-row">
         <CalendarDays size={18} />
         <div>
           <p>{when}</p>
           <span className="text-label">
-            {event.allDay ? "All day" : timeZone.replaceAll("_", " ")}
+            {event.allDay ? t("All day") : timeZone.replaceAll("_", " ")}
           </span>
         </div>
       </div>
       {event.redacted ? (
         <div className="privacy-note">
           <LockKeyhole size={19} />
-          <p>Time reserved. Other event information is private.</p>
+          <p>{t("Time reserved. Other event information is private.")}</p>
           {canUnlock && (
             <button className="button quiet" onClick={onUnlock}>
-              View calendar details
+              {t("View calendar details")}
             </button>
           )}
         </div>
@@ -109,14 +117,14 @@ export function EventDetails({
           <div className="detail-row">
             <Clock3 size={18} />
             <p>
-              {event.availability === "free" ? "Available" : "Busy"}
-              {event.status === "TENTATIVE" ? ", tentative" : ""}
+              {event.availability === "free" ? t("Available") : t("Busy")}
+              {event.status === "TENTATIVE" ? t(", tentative") : ""}
             </p>
           </div>
           {event.private && (
             <div className="detail-row">
               <Shield size={18} />
-              <p>Private event. Visible only to the owner.</p>
+              <p>{t("Private event. Visible only to the owner.")}</p>
             </div>
           )}
           {event.location && (
@@ -143,13 +151,13 @@ export function EventDetails({
               <div>
                 {event.organizer && (
                   <>
-                    <span className="text-label">Organizer</span>
+                    <span className="text-label">{t("Organizer")}</span>
                     <p>{event.organizer}</p>
                   </>
                 )}
                 {event.attendees.length > 0 && (
                   <>
-                    <span className="text-label">Attendees</span>
+                    <span className="text-label">{t("Attendees")}</span>
                     <ul className="attendee-list">
                       {event.attendees.map((attendee, index) => (
                         <li key={index}>{attendee}</li>
@@ -167,7 +175,7 @@ export function EventDetails({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open event link
+              {t("Open event link")}
               <ExternalLink size={16} />
             </a>
           )}
@@ -175,20 +183,20 @@ export function EventDetails({
       )}
       <button className="button quiet full-width" onClick={copy}>
         {copied ? <Check size={16} /> : <Copy size={16} />}
-        {copied ? "Copied event" : "Copy event summary"}
+        {copied ? t("Copied event") : t("Copy event summary")}
       </button>
       {copyError && (
         <p className="form-message error" role="alert">
-          {copyError}
+          {t(copyError)}
         </p>
       )}
     </aside>
   );
   return compact ? (
     <Dialog
-      title="Event details"
+      title={t("Event details")}
       className="event-details-dialog"
-      closeLabel="Close event details"
+      closeLabel={t("Close event details")}
       onClose={onClose}
     >
       {content}

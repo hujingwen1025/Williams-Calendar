@@ -7,7 +7,7 @@ const { channel: _desktopChannel, ...sharedUse } = base.use || {};
 export default defineConfig({
   ...base,
   use: sharedUse,
-  testMatch: "mobile.spec.ts",
+  testMatch: ["mobile.spec.ts", "language.spec.ts"],
   projects: [
     {
       name: "mobile-webkit",

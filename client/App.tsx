@@ -1,3 +1,6 @@
+import { useI18n } from "./i18n";
+import { LanguageToggle } from "./components/LanguageToggle";
+import zhCnLocale from "@fullcalendar/react/locales/zh-cn";
 import {
   useCallback,
   useEffect,
@@ -114,6 +117,7 @@ function validDate(date: string | null) {
 const PHONE_QUERY =
   "(max-width: 640px), (max-width: 950px) and (max-height: 500px)";
 export function App() {
+  const { t, locale, language } = useI18n();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const compactDetails = useMediaQuery("(max-width: 950px)");
   const calendar = useRef<CalendarRef>(null);
@@ -406,15 +410,19 @@ export function App() {
     () =>
       (data?.events || []).map((event) => ({
         id: event.id,
-        title: event.title,
+        title: event.redacted ? t("Busy") : event.title,
         start: event.start,
         end: event.end,
         allDay: event.allDay,
         extendedProps: { record: event },
         interactive: true,
       })),
-    [data],
+    [data, t],
   );
+  useEffect(() => {
+    const instance = calendar.current?.getApi();
+    if (instance) setHeading(instance.view.title);
+  }, [language, view, session]);
   const today = dateInZone(timeZone);
   const isList = view.startsWith("list");
   const hasSource = Boolean(data?.status.configured);
@@ -425,17 +433,21 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#calendar-main">
-        Skip to calendar
+        {t("Skip to calendar")}
       </a>
       <header className="masthead">
         <div className="masthead-inner">
-          <a className="wordmark" href="/" aria-label={`${displayTitle}, home`}>
+          <a
+            className="wordmark"
+            href="/"
+            aria-label={t("{title}, home", { title: displayTitle })}
+          >
             <span className="brand-mark" aria-hidden="true">
               <CalendarDays size={21} strokeWidth={1.4} />
             </span>
             <span className="wordmark-text">{displayTitle}</span>
           </a>
-          <nav className="masthead-actions" aria-label="Calendar access">
+          <nav className="masthead-actions" aria-label={t("Calendar access")}>
             <span className="access-label">
               {actualRole === "owner" ? (
                 <ShieldCheck size={15} />
@@ -445,14 +457,14 @@ export function App() {
                 <LockKeyholeOpen size={15} />
               )}
               {actualRole === "owner"
-                ? "Owner"
+                ? t("Owner")
                 : effectiveRole === "public"
-                  ? "Availability only"
-                  : "Details unlocked"}
+                  ? t("Availability only")
+                  : t("Details unlocked")}
             </span>
             <button
               className="icon-button help-button"
-              aria-label="Keyboard shortcuts"
+              aria-label={t("Keyboard shortcuts")}
               onClick={() => setModal("help")}
             >
               <CircleHelp size={18} />
@@ -460,7 +472,7 @@ export function App() {
             {actualRole === "owner" && (
               <button
                 className="icon-button"
-                aria-label="Owner calendar settings"
+                aria-label={t("Owner calendar settings")}
                 onClick={() => setModal("settings")}
               >
                 <Settings2 size={18} />
@@ -472,7 +484,7 @@ export function App() {
                 onClick={() => void lock()}
               >
                 <LockKeyhole size={15} />
-                {actualRole === "owner" ? "Sign out" : "Lock calendar"}
+                {actualRole === "owner" ? t("Sign out") : t("Lock calendar")}
               </button>
             ) : (
               <button
@@ -481,15 +493,16 @@ export function App() {
                 disabled={!session?.viewerEnabled}
                 title={
                   !session?.viewerEnabled
-                    ? "The owner has not enabled detailed viewing."
+                    ? t("The owner has not enabled detailed viewing.")
                     : undefined
                 }
               >
                 <LockKeyholeOpen size={15} />
-                View details
+                {t("View details")}
                 <ArrowUpRight size={15} />
               </button>
             )}
+            <LanguageToggle />
           </nav>
         </div>
       </header>
@@ -497,8 +510,8 @@ export function App() {
         {initialError ? (
           <div className="fatal" role="alert">
             <AlertCircle size={28} />
-            <h1>The calendar is unavailable.</h1>
-            <p>{initialError}</p>
+            <h1>{t("The calendar is unavailable.")}</h1>
+            <p>{t(initialError)}</p>
             <button
               className="button"
               onClick={() =>
@@ -507,21 +520,21 @@ export function App() {
                 )
               }
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         ) : !session ? (
           <div className="initial-loading" role="status">
             <div className="skeleton skeleton-title" />
             <div className="skeleton skeleton-calendar" />
-            <span className="visually-hidden">Opening calendar…</span>
+            <span className="visually-hidden">{t("Opening calendar…")}</span>
           </div>
         ) : (
           <>
             {preview && (
               <div className="preview-banner">
                 <ShieldCheck size={16} />
-                <span>You’re previewing public availability.</span>
+                <span>{t("You’re previewing public availability.")}</span>
                 <button
                   className="text-button"
                   onClick={() => {
@@ -529,25 +542,28 @@ export function App() {
                     setData(null);
                   }}
                 >
-                  Return to owner view
+                  {t("Return to owner view")}
                   <ArrowRight size={15} />
                 </button>
               </div>
             )}
-            <section className="page-heading" aria-label="Calendar overview">
+            <section
+              className="page-heading"
+              aria-label={t("Calendar overview")}
+            >
               <div>
-                <h1>{heading || "Calendar"}</h1>
+                <h1>{heading || t("Calendar")}</h1>
                 <p className="heading-context">
                   <span className="calendar-line" />
                   {effectiveRole === "public"
-                    ? "A shared view of my time"
-                    : "A closer look at the calendar"}
+                    ? t("A shared view of my time")
+                    : t("A closer look at the calendar")}
                 </p>
               </div>
               <div className="local-time">
                 <Clock3 size={15} />
                 <span>
-                  {new Intl.DateTimeFormat("en", {
+                  {new Intl.DateTimeFormat(locale, {
                     timeZone,
                     hour: "2-digit",
                     minute: "2-digit",
@@ -565,29 +581,29 @@ export function App() {
                   className="button quiet today-button"
                   onClick={() => navigate("today")}
                 >
-                  Today
+                  {t("Today")}
                 </button>
                 <div className="navigation-arrows">
                   <button
                     className="icon-button"
-                    aria-label="Previous period"
+                    aria-label={t("Previous period")}
                     onClick={() => navigate("prev")}
                   >
                     <ChevronLeft size={20} />
                   </button>
                   <button
                     className="icon-button"
-                    aria-label="Next period"
+                    aria-label={t("Next period")}
                     onClick={() => navigate("next")}
                   >
                     <ChevronRight size={20} />
                   </button>
                 </div>
-                <label className="date-jump" title="Jump to date">
+                <label className="date-jump" title={t("Jump to date")}>
                   <CalendarDays size={16} />
-                  <span className="visually-hidden">Jump to date</span>
+                  <span className="visually-hidden">{t("Jump to date")}</span>
                   <input
-                    aria-label="Jump to date"
+                    aria-label={t("Jump to date")}
                     type="date"
                     value={anchorDate || today}
                     onChange={(event) => {
@@ -599,7 +615,7 @@ export function App() {
                   />
                 </label>
               </div>
-              <div className="view-switcher" aria-label="Calendar view">
+              <div className="view-switcher" aria-label={t("Calendar view")}>
                 {views.slice(0, 4).map((item) => (
                   <button
                     className={view === item.id ? "selected" : ""}
@@ -608,15 +624,17 @@ export function App() {
                     aria-pressed={view === item.id}
                   >
                     {item.id === "listMonth" && <List size={15} />}
-                    {item.label}
+                    {t(item.label)}
                   </button>
                 ))}
                 <label
                   className={`more-views ${["workWeek", "multiMonthYear"].includes(view) ? "selected" : ""}`}
                 >
-                  <span className="visually-hidden">More calendar views</span>
+                  <span className="visually-hidden">
+                    {t("More calendar views")}
+                  </span>
                   <select
-                    aria-label="More calendar views"
+                    aria-label={t("More calendar views")}
                     value={
                       ["workWeek", "multiMonthYear"].includes(view) ? view : ""
                     }
@@ -625,10 +643,10 @@ export function App() {
                     }}
                   >
                     <option value="" disabled>
-                      More
+                      {t("More")}
                     </option>
-                    <option value="workWeek">Work week</option>
-                    <option value="multiMonthYear">Year</option>
+                    <option value="workWeek">{t("Work week")}</option>
+                    <option value="multiMonthYear">{t("Year")}</option>
                   </select>
                   <ChevronDown size={13} />
                 </label>
@@ -637,12 +655,12 @@ export function App() {
                 <div
                   className="calendar-zoom-controls"
                   role="group"
-                  aria-label="Calendar zoom"
+                  aria-label={t("Calendar zoom")}
                 >
                   <button
                     className="icon-button"
-                    aria-label="Zoom out calendar"
-                    title="Zoom out (-)"
+                    aria-label={t("Zoom out calendar")}
+                    title={t("Zoom out (-)")}
                     disabled={zoom <= MIN_CALENDAR_ZOOM}
                     onClick={() => setZoom(zoom - CALENDAR_ZOOM_STEP)}
                   >
@@ -650,8 +668,8 @@ export function App() {
                   </button>
                   <button
                     className="text-button zoom-reset"
-                    aria-label={`Reset calendar zoom (${zoom}%)`}
-                    title="Reset zoom (0)"
+                    aria-label={t("Reset calendar zoom ({zoom}%)", { zoom })}
+                    title={t("Reset zoom (0)")}
                     onClick={() => setZoom(100)}
                   >
                     <span aria-live="polite" aria-atomic="true">
@@ -660,8 +678,8 @@ export function App() {
                   </button>
                   <button
                     className="icon-button"
-                    aria-label="Zoom in calendar"
-                    title="Zoom in (+)"
+                    aria-label={t("Zoom in calendar")}
+                    title={t("Zoom in (+)")}
                     disabled={zoom >= MAX_CALENDAR_ZOOM}
                     onClick={() => setZoom(zoom + CALENDAR_ZOOM_STEP)}
                   >
@@ -670,23 +688,24 @@ export function App() {
                 </div>
                 <button
                   className="button quiet mobile-options-button"
-                  aria-label="Calendar options"
+                  aria-label={t("Calendar options")}
                   onClick={() => setModal("options")}
                 >
-                  <MoreHorizontal size={20} /> Options
+                  <MoreHorizontal size={20} />
+                  {t("Options")}
                 </button>
                 <button
                   className="icon-button desktop-utility"
-                  aria-label="Display preferences"
-                  title="Display preferences"
+                  aria-label={t("Display preferences")}
+                  title={t("Display preferences")}
                   onClick={() => setModal("preferences")}
                 >
                   <SlidersHorizontal size={18} />
                 </button>
                 <button
                   className="icon-button desktop-utility"
-                  aria-label="Print calendar"
-                  title="Print calendar"
+                  aria-label={t("Print calendar")}
+                  title={t("Print calendar")}
                   onClick={() => window.print()}
                 >
                   <Printer size={18} />
@@ -698,12 +717,12 @@ export function App() {
                 <span className="legend-mark" aria-hidden="true" />
                 <span>
                   {effectiveRole === "public"
-                    ? "Busy times"
-                    : "Events & availability"}
+                    ? t("Busy times")
+                    : t("Events & availability")}
                 </span>
                 {effectiveRole === "public" && (
                   <span className="context-hint">
-                    Event details are private
+                    {t("Event details are private")}
                   </span>
                 )}
               </div>
@@ -718,8 +737,8 @@ export function App() {
                 </button>
                 <button
                   className="icon-button refresh-button"
-                  title="Reload calendar"
-                  aria-label="Reload calendar"
+                  title={t("Reload calendar")}
+                  aria-label={t("Reload calendar")}
                   onClick={() => {
                     setRevision((value) => value + 1);
                     void loadSession();
@@ -737,12 +756,12 @@ export function App() {
               >
                 <label className="search-field">
                   <Search size={17} />
-                  <span className="visually-hidden">Search events</span>
+                  <span className="visually-hidden">{t("Search events")}</span>
                   <input
                     ref={searchRef}
-                    aria-label="Search events"
+                    aria-label={t("Search events")}
                     type="search"
-                    placeholder="Search names, places, or people"
+                    placeholder={t("Search names, places, or people")}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     maxLength={256}
@@ -751,16 +770,16 @@ export function App() {
                 </label>
                 <label className="status-filter">
                   <Filter size={15} />
-                  <span className="visually-hidden">Filter events</span>
+                  <span className="visually-hidden">{t("Filter events")}</span>
                   <select
-                    aria-label="Filter events"
+                    aria-label={t("Filter events")}
                     value={filter}
                     onChange={(event) => setFilter(event.target.value)}
                   >
-                    <option value="all">All events</option>
-                    <option value="busy">Busy</option>
-                    <option value="free">Available</option>
-                    <option value="tentative">Tentative</option>
+                    <option value="all">{t("All events")}</option>
+                    <option value="busy">{t("Busy")}</option>
+                    <option value="free">{t("Available")}</option>
+                    <option value="tentative">{t("Tentative")}</option>
                   </select>
                 </label>
               </form>
@@ -768,7 +787,7 @@ export function App() {
             {(error || actionError) && (
               <div className="notice error" role="alert">
                 <AlertCircle size={17} />
-                <span>{error || actionError}</span>
+                <span>{t(error || actionError)}</span>
                 <button
                   className="text-button"
                   onClick={() => {
@@ -776,7 +795,7 @@ export function App() {
                     setRevision((value) => value + 1);
                   }}
                 >
-                  Try again
+                  {t("Try again")}
                 </button>
               </div>
             )}
@@ -784,7 +803,9 @@ export function App() {
               <div className="notice">
                 <LockKeyhole size={16} />
                 <span>
-                  Detailed events are unavailable. Showing public availability.
+                  {t(
+                    "Detailed events are unavailable. Showing public availability.",
+                  )}
                 </span>
               </div>
             )}
@@ -792,14 +813,15 @@ export function App() {
               <div className="notice">
                 <AlertCircle size={16} />
                 <span>
-                  Updates are delayed. Showing the last successful calendar
-                  snapshot.
+                  {t(
+                    "Updates are delayed. Showing the last successful calendar snapshot.",
+                  )}
                 </span>
               </div>
             )}
             {isPannableWeek && (
               <p className="calendar-pan-hint">
-                Swipe sideways for more days. Pinch to stretch events.
+                {t("Swipe sideways for more days. Pinch to stretch events.")}
               </p>
             )}
             <div
@@ -812,12 +834,18 @@ export function App() {
                 data-expanded={zoom > 100}
                 data-timeline={isTimeline}
                 style={{ "--calendar-zoom": zoom / 100 } as CSSProperties}
-                aria-label={`${views.find((v) => v.id === view)?.label} calendar`}
+                aria-label={t("{view} calendar", {
+                  view: t(
+                    views.find((v) => v.id === view)?.label || "Calendar",
+                  ),
+                })}
                 aria-busy={loading}
               >
                 {loading && (
                   <div className="loading-line" role="status">
-                    <span className="visually-hidden">Loading calendar…</span>
+                    <span className="visually-hidden">
+                      {t("Loading calendar…")}
+                    </span>
                   </div>
                 )}
                 <div
@@ -832,11 +860,13 @@ export function App() {
                   tabIndex={isPannableWeek ? 0 : undefined}
                   role={isPannableWeek ? "region" : undefined}
                   aria-label={
-                    isPannableWeek ? "Scrollable week calendar" : undefined
+                    isPannableWeek ? t("Scrollable week calendar") : undefined
                   }
                 >
                   <FullCalendar
                     ref={calendar}
+                    locales={[zhCnLocale]}
+                    locale={language === "zh-CN" ? "zh-cn" : "en"}
                     plugins={plugins}
                     initialView={view}
                     initialDate={anchorDate || today}
@@ -941,21 +971,25 @@ export function App() {
                         <CalendarDays size={28} strokeWidth={1.3} />
                         <h2>
                           {!hasSource
-                            ? "The calendar is taking shape."
+                            ? t("The calendar is taking shape.")
                             : !available
-                              ? "Calendar data is unavailable."
+                              ? t("Calendar data is unavailable.")
                               : search || filter !== "all"
-                                ? "No matching events."
-                                : "A little room in the schedule."}
+                                ? t("No matching events.")
+                                : t("A little room in the schedule.")}
                         </h2>
                         <p>
                           {!hasSource
-                            ? "The owner hasn’t connected this calendar source yet."
+                            ? t(
+                                "The owner hasn’t connected this calendar source yet.",
+                              )
                             : !available
-                              ? "The source has not completed a successful sync."
+                              ? t(
+                                  "The source has not completed a successful sync.",
+                                )
                               : search || filter !== "all"
-                                ? "Try a different search or filter."
-                                : "There are no events in this date range."}
+                                ? t("Try a different search or filter.")
+                                : t("There are no events in this date range.")}
                         </p>
                       </div>
                     )}
@@ -970,20 +1004,22 @@ export function App() {
                         <CalendarDays size={30} strokeWidth={1.2} />
                         <h2>
                           {!hasSource
-                            ? "The calendar is taking shape."
-                            : "Waiting for the calendar."}
+                            ? t("The calendar is taking shape.")
+                            : t("Waiting for the calendar.")}
                         </h2>
                         <p>
                           {!hasSource
-                            ? "A source hasn’t been connected yet."
-                            : "Availability will appear after a successful sync."}
+                            ? t("A source hasn’t been connected yet.")
+                            : t(
+                                "Availability will appear after a successful sync.",
+                              )}
                         </p>
                         {actualRole === "owner" ? (
                           <button
                             className="button quiet"
                             onClick={() => setModal("settings")}
                           >
-                            Connect a calendar
+                            {t("Connect a calendar")}
                             <LinkArrow />
                           </button>
                         ) : (
@@ -991,7 +1027,7 @@ export function App() {
                             className="text-button"
                             onClick={() => setModal("owner")}
                           >
-                            Owner sign-in
+                            {t("Owner sign-in")}
                             <ArrowUpRight size={14} />
                           </button>
                         )}
@@ -1001,8 +1037,8 @@ export function App() {
                 {showEmpty && !isList && (
                   <div className="empty-caption">
                     {search || filter !== "all"
-                      ? "No events match this search or filter."
-                      : "No events in this date range."}
+                      ? t("No events match this search or filter.")
+                      : t("No events in this date range.")}
                     {(search || filter !== "all") && (
                       <button
                         className="text-button"
@@ -1012,7 +1048,7 @@ export function App() {
                           setFilter("all");
                         }}
                       >
-                        Clear filters
+                        {t("Clear filters")}
                       </button>
                     )}
                   </div>
@@ -1039,13 +1075,22 @@ export function App() {
                 <span className="footer-mark" aria-hidden="true" />
                 <span>
                   {data?.status.lastSuccess
-                    ? `Updated ${new Intl.DateTimeFormat("en", { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: preferences.hour12 }).format(new Date(data.status.lastSuccess))}`
-                    : "Waiting for the first calendar sync"}
+                    ? t("Updated {time}", {
+                        time: new Intl.DateTimeFormat(locale, {
+                          timeZone,
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: preferences.hour12,
+                        }).format(new Date(data.status.lastSuccess)),
+                      })
+                    : t("Waiting for the first calendar sync")}
                 </span>
-                {data?.status.stale && <span>Updates delayed</span>}
+                {data?.status.stale && <span>{t("Updates delayed")}</span>}
               </div>
               <div>
-                <span>Read-only calendar</span>
+                <span>{t("Read-only calendar")}</span>
                 <span className="footer-separator" />
                 <button
                   className="text-button"
@@ -1055,7 +1100,9 @@ export function App() {
                       : setModal("owner")
                   }
                 >
-                  {actualRole === "owner" ? "Manage calendar" : "Owner sign-in"}
+                  {actualRole === "owner"
+                    ? t("Manage calendar")
+                    : t("Owner sign-in")}
                   <ArrowUpRight size={13} />
                 </button>
               </div>
@@ -1092,13 +1139,13 @@ export function App() {
         />
       )}
       {modal === "options" && (
-        <Dialog title="Calendar options" onClose={() => setModal(null)}>
+        <Dialog title={t("Calendar options")} onClose={() => setModal(null)}>
           <div className="dialog-body mobile-options-body">
             <label className="form-stack">
-              Go to date
+              {t("Go to date")}
               <input
                 type="date"
-                aria-label="Go to date"
+                aria-label={t("Go to date")}
                 value={anchorDate || today}
                 onChange={(event) => {
                   if (event.target.value) {
@@ -1110,20 +1157,23 @@ export function App() {
               />
             </label>
             <p className="options-hint">
-              Pinch the calendar to stretch events, or use the zoom buttons
-              below.
+              {t(
+                "Pinch the calendar to stretch events, or use the zoom buttons below.",
+              )}
             </p>
             <button
               className="button quiet full-width"
               onClick={() => setModal("preferences")}
             >
-              <SlidersHorizontal size={18} /> Display preferences
+              <SlidersHorizontal size={18} />
+              {t("Display preferences")}
             </button>
             <button
               className="button quiet full-width"
               onClick={() => setModal("help")}
             >
-              <CircleHelp size={18} /> Gestures & keyboard shortcuts
+              <CircleHelp size={18} />
+              {t("Gestures & keyboard shortcuts")}
             </button>
             <button
               className="button quiet full-width"
@@ -1133,7 +1183,8 @@ export function App() {
                 void loadSession();
               }}
             >
-              <RefreshCw size={18} /> Reload calendar
+              <RefreshCw size={18} />
+              {t("Reload calendar")}
             </button>
             <button
               className="button quiet full-width"
@@ -1142,31 +1193,36 @@ export function App() {
               }
             >
               <Settings2 size={18} />{" "}
-              {actualRole === "owner" ? "Manage calendar" : "Owner sign-in"}
+              {actualRole === "owner"
+                ? t("Manage calendar")
+                : t("Owner sign-in")}
             </button>
           </div>
         </Dialog>
       )}
       {modal === "help" && (
-        <Dialog title="Make yourself at home" onClose={() => setModal(null)}>
+        <Dialog
+          title={t("Make yourself at home")}
+          onClose={() => setModal(null)}
+        >
           <div className="dialog-body">
             <p className="dialog-intro">
-              A few shortcuts for finding your way around.
+              {t("A few shortcuts for finding your way around.")}
             </p>
             <dl className="shortcut-list">
               {[
-                ["T", "Go to today"],
-                ["← / →", "Previous / next period"],
-                ["M / W / D", "Month / week / day"],
-                ["A / Y", "Agenda / year"],
-                ["/", "Search detailed events"],
-                ["Esc", "Close event details"],
-                ["?", "Open this guide"],
-                ["+ / −", "Zoom calendar in / out"],
-                ["0", "Reset calendar zoom"],
+                ["T", t("Go to today")],
+                ["← / →", t("Previous / next period")],
+                ["M / W / D", t("Month / week / day")],
+                ["A / Y", t("Agenda / year")],
+                ["/", t("Search detailed events")],
+                ["Esc", t("Close event details")],
+                ["?", t("Open this guide")],
+                ["+ / −", t("Zoom calendar in / out")],
+                ["0", t("Reset calendar zoom")],
               ].map(([key, label]) => (
                 <div key={key}>
-                  <dt>{label}</dt>
+                  <dt>{t(label)}</dt>
                   <dd>
                     <kbd>{key}</kbd>
                   </dd>
@@ -1174,23 +1230,25 @@ export function App() {
               ))}
             </dl>
             <p className="fine-print">
-              Pinch over the calendar, or hold Ctrl/Cmd while scrolling, to
-              zoom.
+              {t(
+                "Pinch over the calendar, or hold Ctrl/Cmd while scrolling, to zoom.",
+              )}
             </p>
             <p className="fine-print">
-              Events are managed in the original calendars. This website is a
-              shared, read-only view.
+              {t(
+                "Events are managed in the original calendars. This website is a shared, read-only view.",
+              )}
             </p>
           </div>
         </Dialog>
       )}
       {modal === "preferences" && (
-        <Dialog title="Your calendar view" onClose={() => setModal(null)}>
+        <Dialog title={t("Your calendar view")} onClose={() => setModal(null)}>
           <div className="dialog-body form-stack">
             <p className="dialog-intro">
-              These display preferences stay in this browser.
+              {t("These display preferences stay in this browser.")}
             </p>
-            <label htmlFor="viewer-zone">Display time zone</label>
+            <label htmlFor="viewer-zone">{t("Display time zone")}</label>
             <select
               id="viewer-zone"
               value={timeZone}
@@ -1203,11 +1261,14 @@ export function App() {
               }}
             >
               <option value={session?.settings.timeZone || "Asia/Shanghai"}>
-                Calendar time ({session?.settings.timeZone || "Asia/Shanghai"})
+                {t("Calendar time ({zone})", {
+                  zone: session?.settings.timeZone || "Asia/Shanghai",
+                })}
               </option>
               <option value={Intl.DateTimeFormat().resolvedOptions().timeZone}>
-                Your local time (
-                {Intl.DateTimeFormat().resolvedOptions().timeZone})
+                {t("Your local time ({zone})", {
+                  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                })}
               </option>
               {Intl.supportedValuesOf("timeZone")
                 .filter(
@@ -1221,7 +1282,7 @@ export function App() {
                   </option>
                 ))}
             </select>
-            <label htmlFor="viewer-week-start">Week starts on</label>
+            <label htmlFor="viewer-week-start">{t("Week starts on")}</label>
             <select
               id="viewer-week-start"
               value={weekStart}
@@ -1233,16 +1294,16 @@ export function App() {
               }
             >
               {[
-                "Sunday",
-                "Monday",
-                "Tuesday",
-                "Wednesday",
-                "Thursday",
-                "Friday",
-                "Saturday",
+                t("Sunday"),
+                t("Monday"),
+                t("Tuesday"),
+                t("Wednesday"),
+                t("Thursday"),
+                t("Friday"),
+                t("Saturday"),
               ].map((day, index) => (
                 <option key={day} value={index}>
-                  {day}
+                  {t(day)}
                 </option>
               ))}
             </select>
@@ -1257,7 +1318,7 @@ export function App() {
                   }))
                 }
               />
-              <span>Use 12-hour time</span>
+              <span>{t("Use 12-hour time")}</span>
             </label>
             <label className="checkbox-row">
               <input
@@ -1270,7 +1331,7 @@ export function App() {
                   }))
                 }
               />
-              <span>Show weekends</span>
+              <span>{t("Show weekends")}</span>
             </label>
             <button
               className="button quiet"
@@ -1278,7 +1339,7 @@ export function App() {
                 setPreferences({ hour12: false, weekends: true, zoom: 100 })
               }
             >
-              Reset display preferences
+              {t("Reset display preferences")}
             </button>
           </div>
         </Dialog>
@@ -1301,11 +1362,12 @@ function CalendarEventContent({
   hour12: boolean;
   expanded: boolean;
 }) {
+  const { t, locale } = useI18n();
   const record = info.event.extendedProps.record as CalendarEvent | undefined;
   const compact =
     ["timeGridDay", "timeGridWeek", "workWeek"].includes(info.view.type) &&
     info.isShort;
-  const formatter = new Intl.DateTimeFormat("en", {
+  const formatter = new Intl.DateTimeFormat(locale, {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -1315,7 +1377,7 @@ function CalendarEventContent({
     record && !record.allDay ? formatter.format(new Date(record.start)) : "";
   const end =
     record && !record.allDay ? formatter.format(new Date(record.end)) : "";
-  const label = `${info.event.title}${start ? `, ${start} – ${end}` : ", all day"}`;
+  const label = `${info.event.title}${start ? `, ${start} – ${end}` : t(", all day")}`;
   return (
     <div
       className={`event-content ${info.view.type === "dayGridMonth" ? "month-event-content" : ""} ${compact ? "compact-event-content" : ""}`}
@@ -1324,7 +1386,7 @@ function CalendarEventContent({
       {start && !compact && (
         <span className="event-time">
           <time dateTime={record?.start}>{start}</time>
-          <span className="time-separator">to</span>
+          <span className="time-separator">{t("to")}</span>
           <time dateTime={record?.end}>{end}</time>
         </span>
       )}

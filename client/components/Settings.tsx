@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   RefreshCw,
@@ -29,6 +30,7 @@ function SourceEditor({
   source: SourceInfo;
   onChange: () => Promise<void>;
 }) {
+  const { t, locale } = useI18n();
   const [url, setUrl] = useState(source.url);
   const [username, setUsername] = useState(source.username);
   const [password, setPassword] = useState("");
@@ -46,7 +48,9 @@ function SourceEditor({
     if (
       action === "remove" &&
       !window.confirm(
-        `Remove the ${kind === "busy" ? "busy-only" : "detailed"} source and its cached events?`,
+        t("Remove the {kind} source and its cached events?", {
+          kind: t(kind === "busy" ? "busy-only" : "detailed"),
+        }),
       )
     )
       return;
@@ -73,8 +77,13 @@ function SourceEditor({
         );
         setMessage(
           action === "test"
-            ? `${result.message} ${result.eventCount} calendar records.`
-            : "Source saved and synchronized.",
+            ? t("{message} {count} calendar records.", {
+                message: t(
+                  result.message || "The source returned a valid calendar.",
+                ),
+                count: result.eventCount,
+              })
+            : t("Source saved and synchronized."),
         );
         if (action === "save") setPassword("");
       }
@@ -88,15 +97,21 @@ function SourceEditor({
   return (
     <section className="settings-section">
       <div className="section-heading">
-        <h3>{kind === "busy" ? "Public availability" : "Detailed calendar"}</h3>
+        <h3>
+          {kind === "busy" ? t("Public availability") : t("Detailed calendar")}
+        </h3>
         <span className="status-tag">
-          {source.configured ? "Connected" : "Not configured"}
+          {source.configured ? t("Connected") : t("Not configured")}
         </span>
       </div>
       <p className="settings-description">
         {kind === "busy"
-          ? "Your busy-only ICS subscription. Visitors receive anonymous busy intervals, even if this source includes extra information."
-          : "Your full ICS subscription. Details are available after the website password; upstream private events remain hidden from visitors."}
+          ? t(
+              "Your busy-only ICS subscription. Visitors receive anonymous busy intervals, even if this source includes extra information.",
+            )
+          : t(
+              "Your full ICS subscription. Details are available after the website password; upstream private events remain hidden from visitors.",
+            )}
       </p>
       <form
         className="form-stack"
@@ -105,7 +120,7 @@ function SourceEditor({
           void act("save");
         }}
       >
-        <label htmlFor={`${kind}-url`}>ICS subscription URL</label>
+        <label htmlFor={`${kind}-url`}>{t("ICS subscription URL")}</label>
         <input
           id={`${kind}-url`}
           type="text"
@@ -123,17 +138,20 @@ function SourceEditor({
           aria-describedby={`${kind}-help`}
         />
         <p id={`${kind}-help`} className="text-label">
-          HTTPS, HTTP, and webcal links are supported. URLs are stored
-          encrypted.
+          {t(
+            "HTTPS, HTTP, and webcal links are supported. URLs are stored encrypted.",
+          )}
         </p>
         <details className="credential-disclosure">
           <summary>
-            Upstream HTTP Basic authentication{" "}
-            <span className="text-label">Optional</span>
+            {t("Upstream HTTP Basic authentication")}{" "}
+            <span className="text-label">{t("Optional")}</span>
           </summary>
           <div className="field-grid">
             <div className="field">
-              <label htmlFor={`${kind}-username`}>Upstream username</label>
+              <label htmlFor={`${kind}-username`}>
+                {t("Upstream username")}
+              </label>
               <input
                 id={`${kind}-username`}
                 value={username}
@@ -143,7 +161,9 @@ function SourceEditor({
               />
             </div>
             <div className="field">
-              <label htmlFor={`${kind}-password`}>Upstream password</label>
+              <label htmlFor={`${kind}-password`}>
+                {t("Upstream password")}
+              </label>
               <input
                 id={`${kind}-password`}
                 type="password"
@@ -152,8 +172,8 @@ function SourceEditor({
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={
                   source.hasPassword
-                    ? "Saved; leave blank to keep"
-                    : "Optional password"
+                    ? t("Saved; leave blank to keep")
+                    : t("Optional password")
                 }
                 maxLength={1024}
               />
@@ -166,7 +186,7 @@ function SourceEditor({
             disabled={Boolean(pending)}
             aria-busy={pending === "save"}
           >
-            {pending === "save" ? "Saving…" : "Save source"}
+            {pending === "save" ? t("Saving…") : t("Save source")}
             <ArrowUpRight size={15} />
           </button>
           <button
@@ -175,15 +195,20 @@ function SourceEditor({
             disabled={Boolean(pending)}
             onClick={() => void act("test")}
           >
-            {pending === "test" ? "Testing…" : "Test connection"}
+            {pending === "test" ? t("Testing…") : t("Test connection")}
           </button>
           {source.configured && (
             <>
               <button
                 type="button"
                 className="icon-button"
-                title="Refresh source"
-                aria-label={`Refresh ${kind} source`}
+                title={t("Refresh source")}
+                aria-label={t("Refresh {kind} source", {
+                  kind:
+                    locale === "en"
+                      ? kind
+                      : t(kind === "busy" ? "busy-only" : "detailed"),
+                })}
                 disabled={Boolean(pending)}
                 onClick={() => void act("refresh")}
               >
@@ -195,8 +220,13 @@ function SourceEditor({
               <button
                 type="button"
                 className="icon-button"
-                title="Remove source"
-                aria-label={`Remove ${kind} source`}
+                title={t("Remove source")}
+                aria-label={t("Remove {kind} source", {
+                  kind:
+                    locale === "en"
+                      ? kind
+                      : t(kind === "busy" ? "busy-only" : "detailed"),
+                })}
                 disabled={Boolean(pending)}
                 onClick={() => void act("remove")}
               >
@@ -209,15 +239,21 @@ function SourceEditor({
       <div className="source-meta">
         <span>
           {source.lastSuccess
-            ? `Last synced ${new Date(source.lastSuccess).toLocaleString()}`
-            : "No successful sync yet"}
+            ? t("Last synced {time}", {
+                time: new Date(source.lastSuccess).toLocaleString(locale),
+              })
+            : t("No successful sync yet")}
         </span>
-        {source.configured && <span>{source.eventCount} calendar records</span>}
+        {source.configured && (
+          <span>
+            {t("{count} calendar records", { count: source.eventCount })}
+          </span>
+        )}
       </div>
       {source.error && !error && (
         <p className="inline-feedback error">
           <AlertCircle size={16} />
-          {source.error}
+          {t(source.error)}
         </p>
       )}
       {(error || message) && (
@@ -226,7 +262,7 @@ function SourceEditor({
           role={error ? "alert" : "status"}
         >
           {error ? <AlertCircle size={16} /> : <Check size={16} />}
-          {error || message}
+          {t(error || message)}
         </p>
       )}
     </section>
@@ -241,6 +277,7 @@ export function Settings({
   onChange: () => Promise<void>;
   onPreview: () => void;
 }) {
+  const { t } = useI18n();
   const [data, setData] = useState<OwnerData | null>(null);
   const [tab, setTab] = useState("sources");
   const [error, setError] = useState("");
@@ -313,7 +350,7 @@ export function Settings({
   async function disableDetails() {
     if (
       !window.confirm(
-        "Disable detailed viewing and revoke all visitor sessions?",
+        t("Disable detailed viewing and revoke all visitor sessions?"),
       )
     )
       return;
@@ -331,12 +368,12 @@ export function Settings({
     }
   }
   return (
-    <Dialog title="Calendar settings" onClose={onClose} wide>
-      <nav className="settings-tabs" aria-label="Settings sections">
+    <Dialog title={t("Calendar settings")} onClose={onClose} wide>
+      <nav className="settings-tabs" aria-label={t("Settings sections")}>
         {[
-          { id: "sources", label: "Calendar sources", icon: Link2 },
-          { id: "display", label: "Preferences", icon: Settings2 },
-          { id: "access", label: "Access & security", icon: Shield },
+          { id: "sources", label: t("Calendar sources"), icon: Link2 },
+          { id: "display", label: t("Preferences"), icon: Settings2 },
+          { id: "access", label: t("Access & security"), icon: Shield },
         ].map((item) => (
           <button
             key={item.id}
@@ -349,14 +386,14 @@ export function Settings({
             }}
           >
             <item.icon size={16} />
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </nav>
       <div className="settings-body">
         {!data ? (
           <div className="loading-block" role="status">
-            {error || "Loading settings…"}
+            {error ? t(error) : t("Loading settings…")}
             {error && (
               <button
                 className="button quiet"
@@ -365,7 +402,7 @@ export function Settings({
                   void reload().catch((error) => setError(error.message));
                 }}
               >
-                Try again
+                {t("Try again")}
               </button>
             )}
           </div>
@@ -374,9 +411,11 @@ export function Settings({
             {tab === "sources" && (
               <>
                 <div className="settings-intro">
-                  <p>Two sources. One shared calendar.</p>
+                  <p>{t("Two sources. One shared calendar.")}</p>
                   <span className="text-label">
-                    The website switches sources when a visitor opens details.
+                    {t(
+                      "The website switches sources when a visitor opens details.",
+                    )}
                   </span>
                 </div>
                 {data.sources.map((source) => (
@@ -387,7 +426,7 @@ export function Settings({
                   />
                 ))}
                 <button className="button quiet" onClick={onPreview}>
-                  Preview public view
+                  {t("Preview public view")}
                   <ArrowUpRight size={16} />
                 </button>
               </>
@@ -398,7 +437,7 @@ export function Settings({
                 className="form-stack"
                 key={JSON.stringify(data.settings)}
               >
-                <label htmlFor="calendar-title">Calendar title</label>
+                <label htmlFor="calendar-title">{t("Calendar title")}</label>
                 <input
                   id="calendar-title"
                   name="title"
@@ -406,7 +445,7 @@ export function Settings({
                   maxLength={80}
                   required
                 />
-                <label htmlFor="owner-zone">Calendar time zone</label>
+                <label htmlFor="owner-zone">{t("Calendar time zone")}</label>
                 <input
                   id="owner-zone"
                   name="timeZone"
@@ -420,35 +459,36 @@ export function Settings({
                   ))}
                 </datalist>
                 <p className="text-label">
-                  Used for floating event times and default display. Visitors
-                  can choose their own zone.
+                  {t(
+                    "Used for floating event times and default display. Visitors can choose their own zone.",
+                  )}
                 </p>
                 <div className="field-grid">
                   <div className="field">
-                    <label htmlFor="week-start">Week starts on</label>
+                    <label htmlFor="week-start">{t("Week starts on")}</label>
                     <select
                       id="week-start"
                       name="weekStart"
                       defaultValue={data.settings.weekStart}
                     >
                       {[
-                        "Sunday",
-                        "Monday",
-                        "Tuesday",
-                        "Wednesday",
-                        "Thursday",
-                        "Friday",
-                        "Saturday",
+                        t("Sunday"),
+                        t("Monday"),
+                        t("Tuesday"),
+                        t("Wednesday"),
+                        t("Thursday"),
+                        t("Friday"),
+                        t("Saturday"),
                       ].map((day, i) => (
                         <option key={day} value={i}>
-                          {day}
+                          {t(day)}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div className="field">
                     <label htmlFor="refresh-minutes">
-                      Refresh interval (minutes)
+                      {t("Refresh interval (minutes)")}
                     </label>
                     <input
                       id="refresh-minutes"
@@ -463,7 +503,9 @@ export function Settings({
                 </div>
                 <div className="field-grid">
                   <div className="field">
-                    <label htmlFor="work-start">Working hours start</label>
+                    <label htmlFor="work-start">
+                      {t("Working hours start")}
+                    </label>
                     <input
                       id="work-start"
                       name="workStart"
@@ -473,7 +515,7 @@ export function Settings({
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="work-end">Working hours end</label>
+                    <label htmlFor="work-end">{t("Working hours end")}</label>
                     <input
                       id="work-end"
                       name="workEnd"
@@ -489,7 +531,7 @@ export function Settings({
                     disabled={pending}
                     aria-busy={pending}
                   >
-                    {pending ? "Saving…" : "Save preferences"}
+                    {pending ? t("Saving…") : t("Save preferences")}
                   </button>
                 </div>
               </form>
@@ -498,22 +540,22 @@ export function Settings({
               <>
                 <section className="settings-section">
                   <div className="section-heading">
-                    <h3>Visitor access</h3>
+                    <h3>{t("Visitor access")}</h3>
                     <span className="status-tag">
-                      {data.viewerEnabled ? "Enabled" : "Disabled"}
+                      {data.viewerEnabled ? t("Enabled") : t("Disabled")}
                     </span>
                   </div>
                   <p className="settings-description">
-                    Anyone can see busy times. Share this password with people
-                    who may see details. Changing it ends existing viewer
-                    sessions.
+                    {t(
+                      "Anyone can see busy times. Share this password with people who may see details. Changing it ends existing viewer sessions.",
+                    )}
                   </p>
                   <form
                     className="form-stack"
                     onSubmit={(event) => void changePassword(event, "viewer")}
                   >
                     <label htmlFor="viewer-password">
-                      New shared calendar password
+                      {t("New shared calendar password")}
                     </label>
                     <input
                       id="viewer-password"
@@ -525,12 +567,13 @@ export function Settings({
                       onChange={(event) => setNewPassword(event.target.value)}
                     />
                     <p className="text-label">
-                      No minimum length. Separate from upstream feed
-                      credentials.
+                      {t(
+                        "No minimum length. Separate from upstream feed credentials.",
+                      )}
                     </p>
                     <div className="button-row">
                       <button className="button" disabled={pending}>
-                        Set viewer password
+                        {t("Set viewer password")}
                         <LockKeyhole size={16} />
                       </button>
                       {data.viewerEnabled && (
@@ -540,24 +583,25 @@ export function Settings({
                           onClick={() => void disableDetails()}
                           disabled={pending}
                         >
-                          Disable detailed viewing
+                          {t("Disable detailed viewing")}
                         </button>
                       )}
                     </div>
                   </form>
                 </section>
                 <section className="settings-section">
-                  <h3>Owner password</h3>
+                  <h3>{t("Owner password")}</h3>
                   <p className="settings-description">
-                    Changing your password signs out all owner sessions,
-                    including this one.
+                    {t(
+                      "Changing your password signs out all owner sessions, including this one.",
+                    )}
                   </p>
                   <form
                     className="form-stack"
                     onSubmit={(event) => void changePassword(event, "owner")}
                   >
                     <label htmlFor="current-password">
-                      Current owner password
+                      {t("Current owner password")}
                     </label>
                     <input
                       id="current-password"
@@ -571,7 +615,7 @@ export function Settings({
                       }
                     />
                     <label htmlFor="new-owner-password">
-                      New owner password
+                      {t("New owner password")}
                     </label>
                     <input
                       id="new-owner-password"
@@ -585,7 +629,7 @@ export function Settings({
                     />
                     <div>
                       <button className="button quiet" disabled={pending}>
-                        Change owner password
+                        {t("Change owner password")}
                       </button>
                     </div>
                   </form>
@@ -598,7 +642,7 @@ export function Settings({
                 role={error ? "alert" : "status"}
               >
                 {error ? <AlertCircle size={16} /> : <Check size={16} />}
-                {error || message}
+                {t(error || message)}
               </p>
             )}
           </>

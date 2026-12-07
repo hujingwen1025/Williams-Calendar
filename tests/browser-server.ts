@@ -19,7 +19,7 @@ const busy = calendar(
 );
 const detailed = detailedFixture.replace(
   "END:VCALENDAR",
-  `${event("UID:short-zoom-test\r\nDTSTART:20261109T031000Z\r\nDTEND:20261109T032000Z\r\nSUMMARY:Quick project check-in\r\nLOCATION:Focus room\r\nDESCRIPTION:Review next steps for the project.")}\r\nEND:VCALENDAR`,
+  `${event("UID:short-zoom-test\r\nDTSTART:20261109T031000Z\r\nDTEND:20261109T032000Z\r\nSUMMARY:Quick project check-in\r\nLOCATION:Focus room\r\nDESCRIPTION:Review next steps for the project.")}\r\n${event("UID:verbatim-busy-test\r\nDTSTART:20261114T020000Z\r\nDTEND:20261114T030000Z\r\nSUMMARY:Busy\r\nDESCRIPTION:Keep this event description in English.\r\nLOCATION:Busy")}\r\nEND:VCALENDAR`,
 );
 const { app, store, sync } = await createApp(
   {

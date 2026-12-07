@@ -168,6 +168,33 @@ test("owner source settings, test connection, preferences, and public preview", 
   await expect(
     page.getByText("Secret medical appointment", { exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Switch to Chinese", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "所有者日历设置", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "日历设置", exact: true }),
+  ).toBeVisible();
+  await page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: "公开忙闲状态", exact: true }),
+    })
+    .getByRole("button", { name: "测试连接", exact: true })
+    .click();
+  await expect(page.getByText(/此日历源返回了有效的日历/)).toBeVisible();
+  await page.getByRole("button", { name: "偏好设置", exact: true }).click();
+  await expect(page.getByLabel("日历标题", { exact: true })).toHaveValue(
+    "William’s Shared Calendar",
+  );
+  await page.getByRole("button", { name: "访问与安全", exact: true }).click();
+  await expect(
+    page.getByLabel("新的日历共享密码", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "关闭对话框", exact: true }).click();
+  await page.getByRole("button", { name: "切换为英文", exact: true }).click();
 });
 test("mobile layout stays within the viewport and supports agenda details", async ({
   page,

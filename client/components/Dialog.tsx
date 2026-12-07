@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 export function Dialog({
@@ -15,6 +16,7 @@ export function Dialog({
   className?: string;
   closeLabel?: string;
 }) {
+  const { t } = useI18n();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -41,10 +43,10 @@ export function Dialog({
       }}
     >
       <div className="dialog-header">
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId}>{t(title)}</h2>
         <button
           className="icon-button"
-          aria-label={closeLabel}
+          aria-label={t(closeLabel)}
           onClick={onClose}
         >
           <X size={20} />

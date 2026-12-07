@@ -1739,3 +1739,17 @@ label,
   z-index: 5;
   background: var(--color-paper);
 }
+
+.language-button {
+  flex-shrink: 0;
+  min-width: 68px;
+}
+@media (max-width: 640px), (max-width: 950px) and (max-height: 500px) {
+  .masthead-actions {
+    gap: 4px;
+  }
+  .masthead .language-button {
+    min-width: 64px;
+    padding-inline: 8px;
+  }
+}
